@@ -1,33 +1,63 @@
-﻿# Introduction
+# Export System Center Operations Manager (SCOM) Monitoring Configuration with PowerShell and the au2mator Self-Service Portal
 
-The au2mator Self-Service Portal offers a user-friendly interface for initiating processes with your Microsoft Automation Engines.
+A ready-to-use PowerShell service for the **au2mator Self-Service Portal**: export System Center Operations Manager (SCOM) Monitoring Configuration. Users or help desk staff request it in a portal form, au2mator starts the script in your Microsoft automation environment, and the result is reported back in the portal.
 
-- <a href="https://au2mator.com/scorch-automation/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme" target="_blank">System Center Orchestrator</a>
-- <a href="https://au2mator.com/azure-automation-self-service/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme" target="_blank">Azure Automation</a>
-- <a href="https://au2mator.com/powershell-automation-self-service/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme" target="_blank">Powershell</a>
-- System Center SMA
+## What it does
 
-Export System Center Operations Manager (SCOM) Monitoring Configuration with au2mator Self-Service Portal
+- Takes the following input from the portal form: `c_OptionType`, `c_ComputerName`, `c_SCOMGroupName`, `c_ID`, `c_OptionExport`, `c_ExportPath`, `c_ExportMail`.
+- Writes a log file for every request, including the request ID and the service name.
+- Can send a result mail to the requester and to the target user (SMTP settings in the script).
 
-# Getting Started
+## How it works
 
-1.	<a href="https://click.au2mator.com/au2matorInstall/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme" target="_blank">Install and Download au2mator Self-Service Portal</a>
-1.	<a href="https://click.au2mator.com/au2matorInstall/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme" target="_blank">Install and Download au2mator - Self Service Portal</a>
+1. A user opens the service in the au2mator Self-Service Portal and fills in the form (Option Type, Computer Name, SCOMGroup Name, ID, Option Export, Export Path, Export Mail). An approval step is optional.
+2. au2mator runs the PowerShell script and passes the form values as `c_*` parameters, together with `InitiatedBy`, `RequestId`, `Service`, and `TargetUserId`.
+3. The script runs the actual task and writes the outcome to the log.
+4. The portal shows the result of the request; optional notifications go out by mail.
 
-2.	<a href="https://click.au2mator.com/StartWithPowerShell/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme" target="_blank">Configure au2mator to run PowerShell Scripts</a>
+## Requirements
 
-3.	Download and save this PowerShell Script to your au2mator Powershell Script Path
+- au2mator Self-Service Portal with the PowerShell runner configured (see *Getting Started*).
+- PowerShell modules: `ActiveDirectory`, `OperationsManager`.
+- An account or app with only the permissions this task needs. Follow least privilege.
 
-4. See all other SCOM Solutions in our <a href="https://au2mator.com/system-center-operations-manager/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme">Showcase Gallery</a>
+## Input parameters of the portal service
 
-5. See our <a href="https://au2mator.com/blog/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme">Blog</a> for more Details
+| Parameter | Required | Meaning |
+|---|---|---|
+| `c_OptionType` | no | Option Type |
+| `c_ComputerName` | no | Computer Name |
+| `c_SCOMGroupName` | no | SCOMGroup Name |
+| `c_ID` | no | ID |
+| `c_OptionExport` | no | Option Export |
+| `c_ExportPath` | no | Export Path |
+| `c_ExportMail` | no | Export Mail |
 
-# PREMIER SERVICES
-au2mator is happy to support you with Automation! <br>
-Find more Information here: <a href="https://au2mator.com/premier-services/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme" target="_blank">au2mator.com/premier-services</a>
+## Version history
 
-# Contribute
+- v 1.0 Initial Release
+- Initial release: 03.02.2020, last update: 03.02.2020
 
-Feel free to add more Features and find/fix Bugs
+## FAQ
 
-<a href="https://au2mator.com/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme" target="_blank">www.au2mator.com</a>
+**Do I need au2mator to use this script?** The script is built for the au2mator Self-Service Portal. It expects the `c_*` form parameters and the au2mator initialization parameters. You can reuse the core commands in your own PowerShell scripts.
+
+**How do I adapt it to my environment?** Edit the variables region at the top of the script (log path, portal URL, database, SMTP, Teams settings). Do not commit real credentials. Use the au2mator credential store instead.
+
+**Where do I find more solutions like this?** In the [au2mator Showcase Gallery](https://au2mator.com/system-center-operations-manager/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme) and in the [au2mator GitHub organization](https://github.com/au2mator).
+
+## Getting Started
+
+1. [Install and download au2mator Self-Service Portal](https://click.au2mator.com/au2matorInstall/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme)
+2. [Configure au2mator to run PowerShell scripts](https://click.au2mator.com/StartWithPowerShell/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme)
+3. Download this PowerShell script and save it to your au2mator PowerShell script path.
+
+The au2mator Self-Service Portal starts processes in your Microsoft automation engines: [System Center Orchestrator](https://au2mator.com/scorch-automation/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme), [Azure Automation](https://au2mator.com/azure-automation-self-service/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme), [PowerShell](https://au2mator.com/powershell-automation-self-service/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme), and System Center SMA.
+
+## Premier Services
+
+au2mator is happy to support you with automation. More information: [au2mator.com/premier-services](https://au2mator.com/premier-services/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme)
+
+## Contribute
+
+Feel free to add features and find or fix bugs. [www.au2mator.com](https://au2mator.com/?utm_source=github&utm_medium=social&utm_campaign=SCOM_ExportConfig&utm_content=Readme)
