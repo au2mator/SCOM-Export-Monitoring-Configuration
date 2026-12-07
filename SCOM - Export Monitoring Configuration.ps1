@@ -7,6 +7,7 @@
 # v 1.0 Initial Release
 # v 2.0 Migrated to Code Template V 2.0 (au2mator Hook, a2m_ variables, KeyVault/Stored/Other authentication,
 #       multi language mails via Graph API or SMTP, multi language end user texts, log levels)
+# v 2.1 Bugfixes: failed export mail/move reported as ERROR, name in export mail subject, log text
 #
 # Init Release: 03.02.2020
 # Last Update: 07.12.2026
@@ -995,22 +996,23 @@ $TargetFolder = "C:\_SCOworkingDir\TFS\PS-Services\SCOM - Export Monitoring Conf
 # Send-ExportMail: original custom function, adapted to the V 2.0 SMTP settings ($a2m_SMTP*, credential from $a2m_Authentication)
 # Note: the export is always sent via SMTP (attachment), so keep $a2m_MailMethod = "SMTP"
 Function Send-ExportMail ($HTMLBody, $Subject, $Recipient, $RequestStatus, $File) {
+    # Fix v2.1: -ErrorAction Stop on Send-MailMessage, so the caller can catch a failed export mail
     $f_Subject = $Subject
 
     if ($a2m_SMPTAuthentication) {
         if ($a2m_EnableSSLforSMTP) {
-            Send-MailMessage -SmtpServer $a2m_SMTPServer -To $Recipient -From $a2m_SMTPSender -Subject $f_Subject -Body $HTMLBody -BodyAsHtml -Priority high -Credential $a2m_SMTPcredential -UseSsl -Port $a2m_SMTPPort -Attachments $File
+            Send-MailMessage -SmtpServer $a2m_SMTPServer -To $Recipient -From $a2m_SMTPSender -Subject $f_Subject -Body $HTMLBody -BodyAsHtml -Priority high -Credential $a2m_SMTPcredential -UseSsl -Port $a2m_SMTPPort -Attachments $File -ErrorAction Stop
         }
         else {
-            Send-MailMessage -SmtpServer $a2m_SMTPServer -To $Recipient -From $a2m_SMTPSender -Subject $f_Subject -Body $HTMLBody -BodyAsHtml -Priority high -Credential $a2m_SMTPcredential -Port $a2m_SMTPPort -Attachments $File
+            Send-MailMessage -SmtpServer $a2m_SMTPServer -To $Recipient -From $a2m_SMTPSender -Subject $f_Subject -Body $HTMLBody -BodyAsHtml -Priority high -Credential $a2m_SMTPcredential -Port $a2m_SMTPPort -Attachments $File -ErrorAction Stop
         }
     }
     else {
         if ($a2m_EnableSSLforSMTP) {
-            Send-MailMessage -SmtpServer $a2m_SMTPServer -To $Recipient -From $a2m_SMTPSender -Subject $f_Subject -Body $HTMLBody -BodyAsHtml -Priority high -UseSsl -Port $a2m_SMTPPort -Attachments $File
+            Send-MailMessage -SmtpServer $a2m_SMTPServer -To $Recipient -From $a2m_SMTPSender -Subject $f_Subject -Body $HTMLBody -BodyAsHtml -Priority high -UseSsl -Port $a2m_SMTPPort -Attachments $File -ErrorAction Stop
         }
         else {
-            Send-MailMessage -SmtpServer $a2m_SMTPServer -To $Recipient -From $a2m_SMTPSender -Subject $f_Subject -Body $HTMLBody -BodyAsHtml -Priority high -Port $a2m_SMTPPort -Attachments $File
+            Send-MailMessage -SmtpServer $a2m_SMTPServer -To $Recipient -From $a2m_SMTPSender -Subject $f_Subject -Body $HTMLBody -BodyAsHtml -Priority high -Port $a2m_SMTPPort -Attachments $File -ErrorAction Stop
         }
     }
 }
@@ -1366,7 +1368,8 @@ ElseIf ($c_ID) {
         Exit
     }
     Else {
-        Write-au2matorLog -Type INFO -Text "Success getting class instance with ID: [ $($c_ID) ], DisplayName: [ $($c_ID.DisplayName) ]."
+        # Fix v2.1: DisplayName from the found object ($c_ID is a string)
+        Write-au2matorLog -Type INFO -Text "Success getting class instance with ID: [ $($c_ID) ], DisplayName: [ $($objects.DisplayName) ]."
     }
     $TempName = $c_ID
     $count = $objects.GetRelatedMonitoringObjects().Count
@@ -1446,6 +1449,8 @@ Else {
 # If no OutputFileName exists, then simply use the DisplayName of the class instance.
 If (-not($OutputFileName)) {
     $OutputFileName = "Merged_" + $TempName + ".csv"
+    # Fix v2.1: $temp was never set in this branch -> mail subject/body without name ("SCOM Configuration ")
+    $temp = $TempName
 }
 Else {
     $tempIndex = $OutputFileName.LastIndexOf('.')
@@ -1501,14 +1506,28 @@ if ($c_OptionExport -eq "Mail")
 {
     Write-au2matorLog -Type INFO -Text  "Export will be sent by Mail"
 
-    Send-ExportMail -HTMLBody "See attached the export of $temp" -Subject "SCOM Configuration $temp" -Recipient $c_ExportMail -File ($TargetFolder+"\"+$OutputFileName)
+    # Fix v2.1: a failed export mail sets $ErrorCount (service reported COMPLETED before)
+    try {
+        Send-ExportMail -HTMLBody "See attached the export of $temp" -Subject "SCOM Configuration $temp" -Recipient $c_ExportMail -File ($TargetFolder+"\"+$OutputFileName)
+    }
+    catch {
+        Write-au2matorLog -Type ERROR -Text "Failed to send the export by mail: $($_.Exception.Message)"
+        $ErrorCount = 1
+    }
 }
 
 
 if ($c_OptionExport -eq "File")
 {
     Write-au2matorLog -Type INFO -Text  "Export will be stored at Drive"
-    Move-Item -Path ($TargetFolder+"\"+$OutputFileName) -Destination $c_ExportPath
+    # Fix v2.1: -ErrorAction Stop + try/catch, a failed move sets $ErrorCount (service reported COMPLETED before)
+    try {
+        Move-Item -Path ($TargetFolder+"\"+$OutputFileName) -Destination $c_ExportPath -ErrorAction Stop
+    }
+    catch {
+        Write-au2matorLog -Type ERROR -Text "Failed to store the export at $($c_ExportPath): $($_.Exception.Message)"
+        $ErrorCount = 1
+    }
 }
 
 Write-au2matorLog -Type INFO -Text  "Cleanup Export Path"
